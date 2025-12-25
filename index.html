@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analizador de Dominó</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      background: #f4f4f4;
+      max-width: 800px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #0078d4;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+
+    #resultado {
+      margin-top: 20px;
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px #ccc;
+    }
+
+    .ficha {
+      display: inline-block;
+      margin: 4px;
+      padding: 6px 10px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      font-family: monospace;
+      cursor: pointer;
+    }
+
+    .acompanante {
+      background-color: #a0c4ff;
+      color: black;
+    }
+
+    .oponente {
+      background-color: #ff6b6b;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>🁢 Analizador de Dominó</h1>
+  <p>Introduce tus 7 fichas (ej: [6|6],[6|5],[5|3],[3|1],[1|0],[0|0],[2|4])</p>
+  <input type="text" id="fichasInput" placeholder="[6|6],[6|5],[5|3],[3|1],[1|0],[0|0],[2|4]" />
+  <button onclick="analizar()">Analizar</button>
+
+  <div id="resultado"></div>
+
+  <script>
+    function generarDominoCompleto() {
+      const fichas = [];
+      for (let i = 0; i <= 6; i++) {
+        for (let j = i; j <= 6; j++) {
+          fichas.push([i, j]);
+        }
+      }
+      return fichas;
+    }
+
+    function parsearFichas(input) {
+      const coincidencias = input.match(/\[\s*\d\s*\|\s*\d\s*\]/g);
+      if (!coincidencias || coincidencias.length !== 7) {
+        alert("Debes ingresar exactamente 7 fichas en el formato [a|b]");
+        return null;
+      }
+      return coincidencias.map(f => {
+        const [a, b] = f.match(/\d+/g).map(Number);
+        return a <= b ? [a, b] : [b, a];
+      });
+    }
+
+    function mostrarFichasInteractivo(lista) {
+      return lista.map(f => {
+        return `<span class="ficha" onclick="toggleColor(this)">[${f}]</span>`;
+      }).join(" ");
+    }
+
+    function toggleColor(element) {
+      if (element.classList.contains("acompanante")) {
+        element.classList.remove("acompanante");
+        element.classList.add("oponente");
+      } else if (element.classList.contains("oponente")) {
+        element.classList.remove("oponente");
+      } else {
+        element.classList.add("acompanante");
+      }
+    }
+
+    function analizar() {
+      const input = document.getElementById("fichasInput").value;
+      const fichasUsuario = parsearFichas(input);
+      if (!fichasUsuario) return;
+
+      const todas = generarDominoCompleto();
+      const fichasUsuarioStr = fichasUsuario.map(f => f.join("|"));
+      const todasStr = todas.map(f => f.join("|"));
+
+      const faltantes = todasStr.filter(f => !fichasUsuarioStr.includes(f));
+      const puntosUsuario = fichasUsuario.reduce((acc, [a, b]) => acc + a + b, 0);
+      const puntosFaltantes = faltantes.reduce((acc, f) => {
+        const [a, b] = f.split("|").map(Number);
+        return acc + a + b;
+      }, 0);
+
+      document.getElementById("resultado").innerHTML = `
+        <h3>🔍 Resultado del análisis</h3>
+        <p><strong>Fichas en tu mano (${fichasUsuario.length}):</strong><br>${mostrarFichasInteractivo(fichasUsuarioStr)}</p>
+        <p><strong>Fichas faltantes (${faltantes.length}):</strong><br>${mostrarFichasInteractivo(faltantes)}</p>
+        <p><strong>Puntos en tu mano:</strong> ${puntosUsuario}</p>
+        <p><strong>Puntos restantes:</strong> ${puntosFaltantes}</p>
+        <p><em>Haz clic en una ficha para marcarla como de tu acompañante (azul) o de los oponentes (rojo).</em></p>
+      `;
+    }
+  </script>
+</body>
+</html>
